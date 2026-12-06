@@ -1,0 +1,47 @@
+{
+  "name": "envy",
+  "version": "1.0.0",
+  "description": "Compiler for your project's configuration surface: discover, type, check, and diff environment variables across 110+ coding languages and environments.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=18"
+  },
+  "main": "src/index.js",
+  "types": "src/index.d.ts",
+  "bin": {
+    "envy": "bin/envy.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    }
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "test:core": "node --test tests/core.test.js",
+    "test:languages": "node --test tests/languages_100.test.js",
+    "test:corpus": "node --test tests/corpus_200_repos.test.js",
+    "check": "npm test",
+    "pack:check": "npm pack --dry-run"
+  },
+  "keywords": [
+    "env",
+    "dotenv",
+    "config",
+    "environment-variables",
+    "static-analysis",
+    "zod",
+    "pydantic",
+    "schema",
+    "secrets",
+    "cli"
+  ]
+}
