@@ -114,30 +114,42 @@ class ProjectWatcher:
         self._thread = threading.Thread(target=self._loop, daemon=True)
         self._thread.start()
 
-    def _take_snapshot(self) -> dict[str, float]:
-        snap: dict[str, float] = {}
+    def _take_snapshot(self) -> dict[str, tuple[int, int, int]]:
+        snap: dict[str, tuple[int, int, int]] = {}
         for f in walk_project(self._root):
             try:
-                snap[f["relPath"]] = Path(f["absPath"]).stat().st_mtime_ns
+                st = Path(f["absPath"]).stat()
+                snap[f["relPath"]] = (st.st_mtime_ns, st.st_size, hash(f["content"]))
             except OSError:
                 pass
         return snap
 
     def _loop(self) -> None:
+        settle = min(self._interval / 2.0, 0.03)
         while not self._stop_event.wait(self._interval):
             cur = self._take_snapshot()
-            if cur != self._snapshot:
-                changed = [k for k in set(cur) | set(self._snapshot) if cur.get(k) != self._snapshot.get(k)]
-                self._snapshot = cur
-                next_manifest = scan_project(self._root, **self._scan_kwargs)
-                diff = diff_manifests(self._last_manifest, next_manifest)
-                self._last_manifest = next_manifest
-                if self._on_change:
-                    self._on_change({
-                        "manifest": next_manifest,
-                        "diff": diff,
-                        "triggerFile": changed[0] if changed else "",
-                    })
+            if cur == self._snapshot:
+                continue
+            # Debounce: wait briefly so in-progress truncate/write syscalls finish
+            # before scanning (prevents mid-write races on macOS/Windows).
+            while not self._stop_event.wait(settle):
+                settled = self._take_snapshot()
+                if settled == cur:
+                    break
+                cur = settled
+            if self._stop_event.is_set() or cur == self._snapshot:
+                continue
+            changed = sorted(k for k in set(cur) | set(self._snapshot) if cur.get(k) != self._snapshot.get(k))
+            self._snapshot = cur
+            next_manifest = scan_project(self._root, **self._scan_kwargs)
+            diff = diff_manifests(self._last_manifest, next_manifest)
+            self._last_manifest = next_manifest
+            if self._on_change:
+                self._on_change({
+                    "manifest": next_manifest,
+                    "diff": diff,
+                    "triggerFile": changed[0] if changed else "",
+                })
 
     def get_last_manifest(self) -> dict[str, Any]:
         return self._last_manifest
