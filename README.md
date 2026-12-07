@@ -1,5 +1,9 @@
 # envy
 
+[![PyPI](https://img.shields.io/pypi/v/envy-dev)](https://pypi.org/project/envy-dev/)
+[![Python](https://img.shields.io/pypi/pyversions/envy-dev)](https://pypi.org/project/envy-dev/)
+[![License: Apache-2.0](https://img.shields.io/github/license/HauLTCE/envy)](LICENSE)
+
 You clone a repository, run it, and crash on a missing environment variable. You add that one, run it again, and crash on another five minutes later. Meanwhile `.env.example` drifted out of date months ago, and the same `STRIPE_KEY` is read in four different files—twice with a fallback and twice without.
 
 `envy` treats your project's configuration surface as code to be analyzed statically. It scans your repository without ever executing project code or reading `.env` files, discovers every environment variable read across 148 coding languages and deployment environments, writes deterministic `.env.example` and `envy.manifest.json` files, emits typed config schemas, and catches missing variables or config drift in CI.
@@ -102,6 +106,108 @@ pydantic_schema = emit_code(manifest, "pydantic")
 ```
 
 ## Compatibility and advanced use
+
+### CLI reference
+
+Every command that takes `[dir]` defaults to the current directory (`.`). Global flags `-h` / `--help` print usage and `-v` / `--version` prints the version. `python -m envy` works as an alternative to `envy`, and `node bin/envy.js` runs the Node.js CLI directly.
+
+| Command | What it does |
+| --- | --- |
+| `envy scan [dir]` | Scan a project and write `.env.example` and `envy.manifest.json`. |
+| `envy check [dir]` | Preflight check required environment variable names (never prints values). |
+| `envy emit [dir]` | Emit typed config code from the discovered contract. |
+| `envy diff <base> [head]` | Compare two manifests, directories, or Git refs (supports `ref1..ref2`). |
+| `envy watch [dir]` | Watch project files and report live config drift. |
+| `envy init [dir]` | Create an `envy.toml` tailored to detected languages. |
+| `envy languages` | List all 148 supported coding languages and environments. |
+
+#### `envy scan [dir]`
+
+| Flag | Description |
+| --- | --- |
+| `--out-example FILE` | Custom output path for `.env.example` (default: `<dir>/.env.example`). |
+| `--out-manifest FILE` | Custom output path for the manifest (default: `<dir>/envy.manifest.json`). |
+| `--stdout` / `--dry-run` | Print output to stdout without writing files (`.env.example`, or JSON with `--json`). |
+| `--force`, `-f` | Allow overwriting existing output files. |
+| `--json` | Emit machine-readable JSON output. |
+| `--config FILE` | Path to a custom `envy.toml` configuration file. |
+| `--lang <id1,id2>` | Restrict scanning to specific language/environment IDs (comma-separated or repeatable). |
+| `--include <glob>` | Include only matching paths (repeatable). |
+| `--exclude <glob>` | Exclude matching paths (repeatable). |
+| `--lenient` | Treat required/optional conflicts as optional instead of strict. |
+| `--no-secrets` | Skip hardcoded literal secret scanning. |
+| `--fail-on-secrets` | Exit with code `1` if any hardcoded literal secrets are detected. |
+| `--fail-on-dynamic` | Exit with code `1` if any dynamic (non-static) environment reads are detected. |
+
+#### `envy check [dir]`
+
+| Flag | Description |
+| --- | --- |
+| `--manifest FILE` | Check against an existing `envy.manifest.json` instead of rescanning. |
+| `--env-file FILE` | Load environment variables from a `.env` file in addition to the process environment. |
+| `--lenient` | Warn on missing/conflicting variables instead of failing the check. |
+| `--fail-on-dynamic` | Fail if unresolved dynamic environment variable reads are present. |
+| `--json` | Emit machine-readable JSON output. |
+| `--config FILE` | Path to a custom `envy.toml` configuration file. |
+| `--lang <id1,id2>` | Restrict scanning to specific language/environment IDs. |
+| `--include <glob>` | Include only matching paths (repeatable). |
+| `--exclude <glob>` | Exclude matching paths (repeatable). |
+
+#### `envy emit [dir]`
+
+| Flag | Description |
+| --- | --- |
+| `--target TARGET` | Emit target: `zod` (default), `pydantic`, `go`, `csharp`, `rust`, `typescript`, `java`, `json-schema`, or `dotenv`. |
+| `--zod` | Emit a TypeScript Zod schema (default if no target is given). |
+| `--pydantic` | Emit a Python Pydantic `BaseSettings` class. |
+| `--go` | Emit a Go config struct and loader. |
+| `--csharp`, `--cs`, `--dotnet` | Emit a C# / .NET options class. |
+| `--rust`, `--rs` | Emit a Rust config struct and loader. |
+| `--typescript`, `--ts` | Emit TypeScript types and parser. |
+| `--java` | Emit a Java config class. |
+| `--json-schema` | Emit a JSON Schema document. |
+| `--dotenv`, `--example` | Emit a `.env.example` template. |
+| `--out FILE` | Write generated code to a file instead of stdout. |
+| `--force`, `-f` | Allow overwriting an existing output file. |
+| `--manifest FILE` | Emit from an existing `envy.manifest.json` instead of rescanning. |
+| `--config FILE` | Path to a custom `envy.toml` configuration file. |
+| `--lang <id1,id2>` | Restrict scanning to specific language/environment IDs. |
+| `--include <glob>` | Include only matching paths (repeatable). |
+| `--exclude <glob>` | Exclude matching paths (repeatable). |
+| `--lenient` | Use lenient required/optional conflict resolution. |
+
+#### `envy diff <base> [head]` (or `envy diff <ref1>..<ref2>`)
+
+| Flag | Description |
+| --- | --- |
+| `--fail-on-breaking` | Exit with code `1` if breaking config changes are detected (e.g., new required variables). |
+| `--fail-on-drift`, `--exit-code` | Exit with code `1` if any configuration changes are detected. |
+| `--json` | Emit machine-readable JSON output. |
+
+#### `envy watch [dir]`
+
+| Flag | Description |
+| --- | --- |
+| `--debounce MS` | Polling/debounce interval in milliseconds (default: `150`). |
+| `--lang <id1,id2>` | Restrict watching/scanning to specific language/environment IDs. |
+| `--include <glob>` | Include only matching paths (repeatable). |
+| `--exclude <glob>` | Exclude matching paths (repeatable). |
+
+#### `envy init [dir]`
+
+| Flag | Description |
+| --- | --- |
+| `--force`, `-f` | Overwrite an existing `envy.toml`. |
+| `--json` | Emit machine-readable JSON output. |
+
+#### `envy languages`
+
+| Flag | Description |
+| --- | --- |
+| `--category NAME` | Filter by category (e.g. `web`, `backend`, `ci`, `containers`, `iac`, `mobile`, `systems`, `shell`, `web3`). |
+| `--json` | Emit machine-readable JSON output. |
+
+### Runtime notes, safety & plugins
 
 - **Runtimes**: Python 3.11+ (`pipx install envy-dev` / `python -m envy`) and Node.js 18+ (`npx envy` / `import { scanProject } from 'envy'`).
 - **Safety boundaries**: `envy` never executes project code, never runs package scripts, never accesses the network, and strictly ignores `.env`, `.env.*`, and private key files during scanning. Output commands refuse to overwrite existing files unless `--force` is passed.
