@@ -3,7 +3,7 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "envy"
+name = "envy-dev"
 version = "1.0.0"
 description = "Compiler for your project's configuration surface: discover, type, check, and diff environment variables across 148 coding languages and environments."
 readme = "README.md"
@@ -39,7 +39,12 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=7.0"]
+dev = ["pytest>=7.0", "build>=1.0", "twine>=5.0"]
+
+[project.urls]
+Homepage = "https://github.com/HauLTCE/envy"
+Repository = "https://github.com/HauLTCE/envy"
+Issues = "https://github.com/HauLTCE/envy/issues"
 
 [project.scripts]
 envy = "envy.cli:main"
@@ -47,3 +52,4 @@ envy = "envy.cli:main"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["envy*"]
+exclude = ["tests*"]

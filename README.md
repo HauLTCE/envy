@@ -10,9 +10,9 @@ You clone a repository, run it, and crash on a missing environment variable. You
 
 ```bash
 # Python (recommended — stdlib ast + tomllib, zero dependencies)
-pipx install envy
+pipx install envy-dev
 # or
-pip install envy
+pip install envy-dev
 ```
 
 From a local clone (Python or Node.js):
@@ -103,7 +103,7 @@ pydantic_schema = emit_code(manifest, "pydantic")
 
 ## Compatibility and advanced use
 
-- **Runtimes**: Python 3.11+ (`pipx install envy` / `python -m envy`) and Node.js 18+ (`npx envy` / `import { scanProject } from 'envy'`).
+- **Runtimes**: Python 3.11+ (`pipx install envy-dev` / `python -m envy`) and Node.js 18+ (`npx envy` / `import { scanProject } from 'envy'`).
 - **Safety boundaries**: `envy` never executes project code, never runs package scripts, never accesses the network, and strictly ignores `.env`, `.env.*`, and private key files during scanning. Output commands refuse to overwrite existing files unless `--force` is passed.
 - **Project config (`envy.toml`)**: run `envy init` to generate an `envy.toml` tailored to the languages detected in your repo (`[scan]`, `[infer]`, `[emit]`, `[secrets]`).
 - **Custom language plugins**: register internal DSLs or proprietary config loaders at runtime via `register_language()` (Python) or `registerLanguage()` (JS/TS).
