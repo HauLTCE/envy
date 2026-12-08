@@ -63,6 +63,25 @@ def diff_manifests(base_manifest: dict[str, Any], head_manifest: dict[str, Any])
     }
 
 
+def _safe_extract_tar(tf: tarfile.TarFile, dest: Path) -> None:
+    """Extract a tar archive safely, blocking path traversal and link escapes."""
+    if hasattr(tarfile, "data_filter"):
+        tf.extractall(dest, filter="data")
+        return
+    dest_resolved = dest.resolve()
+    safe_members: list[tarfile.TarInfo] = []
+    for member in tf.getmembers():
+        if member.issym() or member.islnk() or member.isdev():
+            continue
+        target_path = (dest_resolved / member.name).resolve()
+        try:
+            target_path.relative_to(dest_resolved)
+        except ValueError as exc:
+            raise ValueError(f"Unsafe tar member path: {member.name}") from exc
+        safe_members.append(member)
+    tf.extractall(dest, members=safe_members)  # noqa: S202
+
+
 def resolve_manifest_input(target: str, repo_dir: str | Path | None = None) -> dict[str, Any]:
     p = Path(target)
     if p.is_file():
@@ -78,7 +97,7 @@ def resolve_manifest_input(target: str, repo_dir: str | Path | None = None) -> d
             check=True,
         )
         with tarfile.open(fileobj=io.BytesIO(res.stdout), mode="r:") as tf:
-            tf.extractall(tmp)
+            _safe_extract_tar(tf, Path(tmp))
         return scan_project(tmp, scanned_label=target)
 
 

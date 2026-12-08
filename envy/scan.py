@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 from pathlib import Path
 from typing import Any
@@ -12,6 +13,8 @@ from .ignore import DEFAULT_IGNORE_DIRS, glob_to_regex, is_forbidden_env_file, l
 from .infer import infer_variables
 from .languages import resolve_adapter
 from .secrets import scan_literal_secrets
+
+_logger = logging.getLogger(__name__)
 
 ENVY_VERSION = "1.0.0"
 
@@ -151,8 +154,8 @@ def scan_project(
             reads, dyn = adapter.scan(fobj["content"], fobj["relPath"], adapter.id)
             all_reads.extend(reads)
             all_dynamic.extend(dyn)
-        except Exception:
-            pass
+        except (OSError, UnicodeError, ValueError, RuntimeError) as exc:
+            _logger.debug("Skipping %s during adapter scan: %s", fobj.get("relPath"), exc)
 
         if do_secrets:
             all_secrets.extend(scan_literal_secrets(fobj["content"], fobj["relPath"], allowlist))
