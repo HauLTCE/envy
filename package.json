@@ -25,7 +25,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test tests/*.test.js",
+    "test": "node --test tests/core.test.js tests/languages_100.test.js tests/corpus_200_repos.test.js",
     "test:core": "node --test tests/core.test.js",
     "test:languages": "node --test tests/languages_100.test.js",
     "test:corpus": "node --test tests/corpus_200_repos.test.js",
